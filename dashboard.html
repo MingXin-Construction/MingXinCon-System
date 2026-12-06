@@ -6,7 +6,13 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ming Xin Construction — Site Operations Dashboard 工地运营看板</title>
+<title>Site Operations Dashboard 工地运营看板</title>
+<script>
+/* keep the browser's automatic print/PDF page header blank (it would otherwise print the page title at the top of every page) */
+window.addEventListener('beforeprint', function(){ window.__origTitle = document.title; document.title = ' '; });
+window.addEventListener('afterprint', function(){ if (window.__origTitle) document.title = window.__origTitle; });
+</script>
+
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&display=swap');
 
@@ -512,6 +518,7 @@
   <a href="attendance.html" class="app-nav-link">🕐 Attendance 出勤表</a>
   <a href="kpi.html" class="app-nav-link">📈 KPI Tracking KPI追踪</a>
   <a href="schedule.html" class="app-nav-link">📅 Schedule 進度表</a>
+  <a href="finance.html" class="app-nav-link">💰 Payments 收款</a>
 </nav>
 <div class="page-toolbar">
     <span class="date-pill" id="today-date"></span>
@@ -647,7 +654,7 @@
     </div>
   </div>
 
-  <div class="footnote">Ming Xin Construction Sdn Bhd — Site Operations Dashboard Prototype · Sample data shown</div>
+  <div class="footnote">GAL Construction Design &amp; Renovation Sdn Bhd — Site Operations Dashboard Prototype · Sample data shown</div>
 </div>
 
 <script>

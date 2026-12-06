@@ -8,6 +8,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Quotation Builder 報價系統</title>
 <script>
+/* GAL company bank details are set once on the Payments page (stored in gal_company) */
+function galBankHtml(bullets){
+  var c={}; try{c=JSON.parse(localStorage.getItem('gal_company'))||{}}catch(e){}
+  var name=(c.name||'GAL CONSTRUCTION DESIGN & RENOVATION SDN BHD').replace(/&/g,'&amp;');
+  var lines=(c.bank||'Maybank (BBK Branch) — Account No: 562 393 535 293\nCIMB (Meru Branch) — Account No: 8606167789').split('\n').map(function(x){return x.trim()}).filter(Boolean);
+  if(!lines.length) lines=['Bank details to be provided 銀行戶口資料待補'];
+  var body=lines.map(function(l){return (bullets?'&nbsp;&nbsp;&#8226; ':'')+l.replace(/&/g,'&amp;')}).join('<br>');
+  return (bullets?'All cheques / bank transfers payable to: ':'')+'<strong>'+name+'</strong><br>'+body;
+}
+</script>
+<script>
 /* keep the browser's automatic print/PDF page header blank (it would otherwise print the page title at the top of every page) */
 window.addEventListener('beforeprint', function(){ window.__origTitle = document.title; document.title = ' '; });
 window.addEventListener('afterprint', function(){ if (window.__origTitle) document.title = window.__origTitle; });
@@ -250,6 +261,7 @@ window.addEventListener('afterprint', function(){ if (window.__origTitle) docume
   <a href="attendance.html" class="app-nav-link">🕐 Attendance 出勤表</a>
   <a href="kpi.html" class="app-nav-link">📈 KPI Tracking KPI追踪</a>
   <a href="schedule.html" class="app-nav-link">📅 Schedule 進度表</a>
+  <a href="finance.html" class="app-nav-link">💰 Payments 收款</a>
 </nav>
 <div class="page-toolbar">
   <button class="btn" style="background:#fff;color:#1F3A5F;border:1.5px solid #1F3A5F" onclick="openUploadModal()">⬆️ Upload Old Quotation 上傳舊報價單</button>
@@ -746,8 +758,7 @@ function showPreview() {
       <p>3. We reserve the right to suspend works if payment is not received on time. 若未能依約付款，本公司保留暫停施工的權利。</p>
       <p>4. Any Variation Order (VO) or additional works will be quoted separately. 任何追加工程（VO）將另行報價，並依照相同付款條件處理。</p>
       <p>5. All statutory fees or penalties imposed by local authorities shall be borne by the owner/developer. 所有政府法定費用由業主/發展商承擔。</p>
-      <p style="margin-top:10px"><strong>Payment to / 支票抬頭：</strong> MING XIN CONSTRUCTION SDN BHD<br>
-        Maybank (BBK Branch) — Account: 562 393 535 293 &nbsp;|&nbsp; CIMB (Meru Branch) — Account: 8606167789
+      <p style="margin-top:10px"><strong>Payment to / 支票抬頭：</strong> ${galBankHtml(false)}
       </p>
     </div>
 
@@ -755,7 +766,7 @@ function showPreview() {
       <div class="doc-sig">
         <div class="sig-line"></div>
         <div class="sig-label">Authorized Signature &nbsp;/&nbsp; 授權簽署</div>
-        <div class="sig-label" style="margin-top:4px">Ming Xin Construction Sdn Bhd</div>
+        <div class="sig-label" style="margin-top:4px">GAL Construction Design &amp; Renovation Sdn Bhd</div>
       </div>
       <div class="doc-sig">
         <div class="sig-line"></div>
@@ -1220,11 +1231,11 @@ function printQuotation() {
     <h4>Terms &amp; Conditions &nbsp;&#26465;&#27454;&#19982;&#32454;&#21063;</h4>
 
     <p><strong>1. Quotation Validity &#26377;&#25928;&#26399;</strong><br>
-    This quotation is valid for <strong>30 days</strong> from the date stated above. Upon expiry, Ming Xin Construction reserves the right to revise or withdraw the quoted prices without prior notice. Acceptance of this quotation is deemed confirmed only upon receipt of the initial deposit payment.<br>
+    This quotation is valid for <strong>30 days</strong> from the date stated above. Upon expiry, GAL Construction Design &amp; Renovation Sdn Bhd reserves the right to revise or withdraw the quoted prices without prior notice. Acceptance of this quotation is deemed confirmed only upon receipt of the initial deposit payment.<br>
     <span style="color:#888">&#26412;&#25253;&#20385;&#21333;&#33258;&#19978;&#36848;&#26085;&#26399;&#36215;30&#22825;&#20869;&#26377;&#25928;&#12290;&#36229;&#26399;&#26410;&#25201;&#12289;&#26412;&#20844;&#21496;&#20445;&#30041;&#25509;&#21463;&#25110;&#35843;&#25972;&#25253;&#20385;&#30340;&#26435;&#21033;&#12290;&#25910;&#21040;&#35746;&#37329;&#26085;&#26041;&#20026;&#30830;&#35748;&#25509;&#21463;&#12290;</span></p>
 
     <p><strong>2. Scope of Works &#24037;&#31243;&#33539;&#22260;</strong><br>
-    This quotation covers only the works explicitly listed herein. Items marked <em>"Owner to supply"</em> or <em>"Not included"</em> are expressly excluded from this contract. Ming Xin Construction shall not be responsible for any works, items, or services not described in this quotation.<br>
+    This quotation covers only the works explicitly listed herein. Items marked <em>"Owner to supply"</em> or <em>"Not included"</em> are expressly excluded from this contract. GAL Construction Design &amp; Renovation Sdn Bhd shall not be responsible for any works, items, or services not described in this quotation.<br>
     <span style="color:#888">&#26412;&#25253;&#20385;&#21333;&#20165;&#28969;&#30965;&#25152;&#21015;&#20030;&#24037;&#31243;&#39033;&#30446;&#12290;&#26631;&#27880;"&#19994;&#20027;&#33258;&#20379;"&#25110;"&#19981;&#21253;&#21547;"&#30340;&#39033;&#30446;&#19981;&#22312;&#26412;&#21512;&#21327;&#25351;&#35937;&#20869;&#12290;</span></p>
 
     <p><strong>3. Payment Terms &#20184;&#27454;&#26465;&#20214;</strong><br>
@@ -1235,23 +1246,23 @@ function printQuotation() {
     <span style="color:#888">&#35746;&#37329;50%&#65307;&#26448;&#26009;&#36827;&#22330;&#25159;45%&#65307;&#23436;&#24037;&#20132;&#25910;15&#22825;&#20869;&#32467;&#28165;5%&#23614;&#27454;&#12290;&#24037;&#31243;&#24320;&#22987;&#25110;&#26448;&#26009;&#24050;&#35746;&#21017;&#27454;&#27454;&#19981;&#36864;&#36824;&#12290;</span></p>
 
     <p><strong>4. Right to Suspend Works &#26432;&#20139;&#26045;&#24037;&#26435;&#21033;</strong><br>
-    Ming Xin Construction reserves the right to suspend or cease all works on site without liability if any payment is not received by its due date. The client shall bear all costs arising from such suspension, including but not limited to remobilisation fees, storage costs, and any price increases in materials during the suspension period.<br>
+    GAL Construction Design &amp; Renovation Sdn Bhd reserves the right to suspend or cease all works on site without liability if any payment is not received by its due date. The client shall bear all costs arising from such suspension, including but not limited to remobilisation fees, storage costs, and any price increases in materials during the suspension period.<br>
     <span style="color:#888">&#26410;&#25199;&#20184;&#27454;&#26102;&#65292;&#26412;&#20844;&#21496;&#20445;&#30041;&#26432;&#20139;&#26045;&#24037;&#65292;&#24471;&#22833;&#36153;&#29992;&#30001;&#19994;&#20027;&#25215;&#25285;&#65292;&#21253;&#25324;&#37325;&#26032;&#21160;&#24037;&#36153;&#12289;&#26448;&#26009;&#20462;&#23384;&#36153;&#21450;&#26399;&#38388;&#26448;&#26009;&#28008;&#20215;&#24046;&#39069;&#12290;</span></p>
 
     <p><strong>5. Variation Orders (VO) &#36861;&#21152;&#24037;&#31243;</strong><br>
-    Any changes to the agreed scope of works, additional works, or omissions requested by the client after signing shall be treated as a Variation Order (VO). All VOs must be agreed in writing and signed by both parties before work commences. Ming Xin Construction shall not be obligated to carry out any verbal instructions for additional works.<br>
+    Any changes to the agreed scope of works, additional works, or omissions requested by the client after signing shall be treated as a Variation Order (VO). All VOs must be agreed in writing and signed by both parties before work commences. GAL Construction Design &amp; Renovation Sdn Bhd shall not be obligated to carry out any verbal instructions for additional works.<br>
     <span style="color:#888">&#20219;&#20309;&#24037;&#31243;&#21464;&#26356;&#24517;&#20197;VO&#26684;&#24335;&#20070;&#38754;&#30830;&#35748;&#12290;&#21475;&#22836;&#25351;&#31034;&#30340;&#36861;&#21152;&#24037;&#31243;&#19981;&#20064;&#26377;&#25928;&#12290;</span></p>
 
     <p><strong>6. Client Obligations &#19994;&#20027;&#36857;&#20219;</strong><br>
-    The client shall: (a) ensure clear and safe access to the site at all agreed working times; (b) provide adequate water and electricity supply for construction works at no charge to Ming Xin Construction; (c) ensure all owner-supplied materials are delivered to site on schedule; (d) obtain all necessary approvals, permits, or consents from relevant parties (e.g. building management, JMB, MC) prior to commencement. Delays caused by the client's failure to fulfil these obligations shall not be attributed to Ming Xin Construction.<br>
+    The client shall: (a) ensure clear and safe access to the site at all agreed working times; (b) provide adequate water and electricity supply for construction works at no charge to GAL Construction Design &amp; Renovation Sdn Bhd; (c) ensure all owner-supplied materials are delivered to site on schedule; (d) obtain all necessary approvals, permits, or consents from relevant parties (e.g. building management, JMB, MC) prior to commencement. Delays caused by the client's failure to fulfil these obligations shall not be attributed to GAL Construction Design &amp; Renovation Sdn Bhd.<br>
     <span style="color:#888">&#19994;&#20027;&#39039;&#20445;&#26045;&#24037;&#21033;&#38745;&#36827;&#20986;&#12289;&#25552;&#20379;&#27700;&#30005;&#12289;&#33258;&#20379;&#26448;&#26009;&#25353;&#26399;&#36827;&#22330;&#12289;&#21450;&#21462;&#24471;&#30456;&#20851;&#23601;&#25253;&#25209;&#20934;&#12290;</span></p>
 
     <p><strong>7. Site Conditions &amp; Hidden Works &#24037;&#22320;&#29366;&#20917;&#19982;&#38544;&#34255;&#24037;&#31243;</strong><br>
-    This quotation is based on site conditions as observed during inspection. Should concealed defects, hazardous materials, or structural issues be discovered during works (e.g. concealed water damage, rotten timber, non-compliant existing works), Ming Xin Construction shall notify the client immediately. Additional costs to rectify such unforeseen conditions shall be charged separately by VO.<br>
+    This quotation is based on site conditions as observed during inspection. Should concealed defects, hazardous materials, or structural issues be discovered during works (e.g. concealed water damage, rotten timber, non-compliant existing works), GAL Construction Design &amp; Renovation Sdn Bhd shall notify the client immediately. Additional costs to rectify such unforeseen conditions shall be charged separately by VO.<br>
     <span style="color:#888">&#25253;&#20385;&#22522;&#20110;&#23454;&#22320;&#35266;&#23519;&#24191;&#20214;&#12290;&#26045;&#24037;&#20013;&#21457;&#29616;&#38544;&#34255;&#38382;&#39064;&#65292;&#20462;&#22797;&#36153;&#29992;&#23558;&#20197;VO&#21029;&#34892;&#35745;&#31639;&#12290;</span></p>
 
     <p><strong>8. Force Majeure &#19981;&#21487;&#25972;&#21147;&#20107;&#20214;</strong><br>
-    Ming Xin Construction shall not be held liable for any delays or failure to perform caused by circumstances beyond its reasonable control, including but not limited to acts of God, floods, fire, pandemic, government orders, labour disputes, or supply chain disruptions. In such events, the project timeline shall be extended accordingly by mutual agreement.<br>
+    GAL Construction Design &amp; Renovation Sdn Bhd shall not be held liable for any delays or failure to perform caused by circumstances beyond its reasonable control, including but not limited to acts of God, floods, fire, pandemic, government orders, labour disputes, or supply chain disruptions. In such events, the project timeline shall be extended accordingly by mutual agreement.<br>
     <span style="color:#888">&#22240;&#19981;&#21487;&#25972;&#21147;&#22240;&#32032;&#65288;&#22825;&#28507;&#12289;&#28779;&#30707;&#12289;&#30149;&#27602;&#12289;&#25289;&#24037;&#31561;&#65289;&#23548;&#33致;&#36223;&#26399;&#65292;&#26412;&#20844;&#21496;&#19981;&#25215;&#25285;&#36131;&#20219;&#65292;&#24037;&#26399;&#20114;&#35758;&#39038;&#36827;&#12290;</span></p>
 
     <p><strong>9. Governing Law &amp; Dispute Resolution &#31069;&#31807;&#35299;&#20915;</strong><br>
@@ -1259,9 +1270,7 @@ function printQuotation() {
     <span style="color:#888">&#26412;&#21512;&#21327;&#25509;&#21463;&#39069;&#23030;&#27941;&#27861;&#31649;&#36758;&#12290;&#32521;&#31807;&#20808;&#20114;&#35758;&#35299;&#20915;&#65292;&#26080;&#26415;&#21017;&#25552;&#20132;CIPAA&#25200;&#35299;&#12290;</span></p>
 
     <p style="margin-top:8px"><strong>10. Payment Details &#25448;&#27454;&#36807;&#25144;</strong><br>
-    All cheques / bank transfers payable to: <strong>MING XIN CONSTRUCTION SDN BHD</strong><br>
-    &nbsp;&nbsp;&#8226; Maybank (BBK Branch) &nbsp;— Account No: <strong>562 393 535 293</strong><br>
-    &nbsp;&nbsp;&#8226; CIMB (Meru Branch) &nbsp;&#8202;— Account No: <strong>8606167789</strong><br>
+    ${galBankHtml(true)}<br>
     Please include the Quotation Ref No. as payment reference. 请注明报价编号为付款参考。</p>
   </div>`;
 
@@ -1277,7 +1286,7 @@ function printQuotation() {
     <div class="doc-sig">
       <div class="sig-line"></div>
       <div class="sig-label">Authorized Signature &amp; Company Stamp</div>
-      <div class="sig-label" style="margin-top:3px">Ming Xin Construction Sdn Bhd</div>
+      <div class="sig-label" style="margin-top:3px">GAL Construction Design &amp; Renovation Sdn Bhd</div>
       <div class="sig-label" style="margin-top:3px">Date: _______________________</div>
     </div>
     <div class="doc-sig">
