@@ -182,6 +182,7 @@ window.addEventListener('afterprint', function(){ if (window.__origTitle) docume
   <a href="attendance.html" class="app-nav-link active">🕐 Attendance 出勤表</a>
   <a href="kpi.html" class="app-nav-link">📈 KPI Tracking KPI追踪</a>
   <a href="schedule.html" class="app-nav-link">📅 Schedule 進度表</a>
+  <a href="finance.html" class="app-nav-link">💰 Payments 收款</a>
 </nav>
 
 <div class="container">
@@ -306,6 +307,50 @@ window.addEventListener('afterprint', function(){ if (window.__origTitle) docume
     </div>
   </div>
 
+
+  <!-- Short-Term Workers (separate payroll) -->
+  <div class="card" id="st-card">
+    <div class="card-header">
+      <div class="left"><span class="step-badge">4</span> Short-Term Workers 短期工 / 散工 <span class="role-tag">💵 工资独立计算 · 不计入公司员工工资单</span></div>
+    </div>
+    <div class="card-body">
+      <style>
+        .st-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px}
+        .st-grid label{display:block;font-size:11.5px;font-weight:600;color:#555;margin-bottom:3px}
+        .st-grid input,.st-grid select{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:6px;font-size:13px}
+        .st-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+        .st-tbl th{background:#DCE6F1;color:#1F3A5F;text-align:left;padding:7px;font-size:11.5px}
+        .st-tbl td{padding:6px 7px;border-bottom:1px solid #eee}
+        .st-r{text-align:right}
+      </style>
+      <div class="st-grid">
+        <div><label>Date 日期</label><input type="date" id="st-date"></div>
+        <div><label>Name 姓名</label><input id="st-name" list="st-names" oninput="stPickName()"><datalist id="st-names"></datalist></div>
+        <div><label>IC / Phone 身份证/电话</label><input id="st-ic"></div>
+        <div><label>Site 工地</label><select id="st-site"></select></div>
+        <div><label>Pay Type 计薪方式</label><select id="st-type" onchange="stToggle()"><option value="Daily">按天 Daily</option><option value="Hourly">按小时 Hourly</option></select></div>
+        <div><label>Status 出勤</label><select id="st-status" onchange="stPreview()"><option value="Present">全天 Full Day</option><option value="Half Day">半天 Half Day</option></select></div>
+        <div id="st-hours-wrap" style="display:none"><label>Hours 工时</label><input type="number" step="0.5" min="0" id="st-hours" value="8" oninput="stPreview()"></div>
+        <div><label>OT Hours 加班</label><input type="number" step="0.5" min="0" id="st-ot" value="0" oninput="stPreview()"></div>
+        <div><label id="st-rate-label">Rate / Day 日薪 RM</label><input type="number" step="0.01" min="0" id="st-rate" oninput="stPreview()"></div>
+        <div><label>Note 备注</label><input id="st-note"></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px">
+        <button class="btn btn-navy" onclick="stAdd()">+ Add Record 添加记录</button>
+        <span style="font-size:13px">工资 Wage: <b id="st-wage-preview">RM 0.00</b></span>
+      </div>
+      <div style="font-size:11.5px;color:#777;margin-bottom:14px">加班按 1.5 倍计（按天：日薪÷8×1.5；按小时：时薪×1.5）。这里的记录和工资与公司员工完全分开。</div>
+
+      <div class="st-grid" style="align-items:end;border-top:1px solid #eee;padding-top:12px">
+        <div><label>Month 月份</label><input type="month" id="st-month" onchange="stRender()"></div>
+        <div><label>Site 工地</label><select id="st-fsite" onchange="stRender()"></select></div>
+        <div><button class="btn btn-red" onclick="stPrint()">▶ Print Short-Term Payroll 打印短期工工资单</button></div>
+      </div>
+      <div id="st-summary" style="margin:10px 0"></div>
+      <div style="overflow-x:auto"><table class="st-tbl"><thead><tr><th>Date</th><th>Name</th><th>Site</th><th>Type</th><th class="st-r">Hrs</th><th class="st-r">OT</th><th class="st-r">Rate</th><th class="st-r">Wage RM</th><th>Paid 已付</th><th></th></tr></thead><tbody id="st-body"></tbody></table></div>
+      <div id="st-empty" style="text-align:center;color:#999;padding:16px">这个月还没有短期工记录</div>
+    </div>
+  </div>
 </div>
 
 <!-- Preview Overlay -->
@@ -1077,7 +1122,105 @@ function init(){
   document.getElementById('summary-month').value = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0');
   loadAttendanceForm();
 }
+
+/* ================= Short-Term Workers (separate from company payroll) ================= */
+const ST_KEY = 'gal_st_records';
+function stLoad(){ try { return JSON.parse(localStorage.getItem(ST_KEY)) || []; } catch(e){ return []; } }
+function stSave(a){ localStorage.setItem(ST_KEY, JSON.stringify(a)); }
+function stSiteOptions(withAll){
+  const p = loadProjectSiteOptions();
+  return (withAll ? '<option value="all">All Sites 全部工地</option>' : '') + p.map(x => `<option value="${x.value}">${esc2(x.label)}</option>`).join('') + '<option value="Other 其他">Other 其他</option>';
+}
+function stToggle(){
+  const h = document.getElementById('st-type').value === 'Hourly';
+  document.getElementById('st-hours-wrap').style.display = h ? '' : 'none';
+  document.getElementById('st-status').parentElement.style.display = h ? 'none' : '';
+  document.getElementById('st-rate-label').textContent = h ? 'Rate / Hour 时薪 RM' : 'Rate / Day 日薪 RM';
+  stPreview();
+}
+function stWage(o){ return calcWage(o.status, o.hours, o.ot, o.type, o.rate); }
+function stPreview(){
+  const o = { status: document.getElementById('st-status').value, hours: document.getElementById('st-hours').value, ot: document.getElementById('st-ot').value, type: document.getElementById('st-type').value, rate: document.getElementById('st-rate').value };
+  document.getElementById('st-wage-preview').textContent = 'RM ' + fmt(stWage(o));
+}
+function stPickName(){
+  const n = document.getElementById('st-name').value.trim().toLowerCase();
+  const prev = stLoad().filter(r => r.name.toLowerCase() === n).pop();
+  if (prev){
+    if (!document.getElementById('st-ic').value) document.getElementById('st-ic').value = prev.ic || '';
+    document.getElementById('st-type').value = prev.type; stToggle();
+    document.getElementById('st-rate').value = prev.rate; stPreview();
+  }
+}
+function stAdd(){
+  const name = document.getElementById('st-name').value.trim();
+  const rate = parseFloat(document.getElementById('st-rate').value);
+  const date = document.getElementById('st-date').value;
+  if (!name) return alert('请输入姓名');
+  if (!date) return alert('请选择日期');
+  if (!(rate > 0)) return alert('请输入薪率');
+  const type = document.getElementById('st-type').value;
+  const o = { id: 'st' + Date.now() + Math.round(Math.random()*999), date, name, ic: document.getElementById('st-ic').value.trim(),
+    site: document.getElementById('st-site').value, type, status: type === 'Hourly' ? 'Present' : document.getElementById('st-status').value,
+    hours: type === 'Hourly' ? (parseFloat(document.getElementById('st-hours').value) || 0) : 0,
+    ot: parseFloat(document.getElementById('st-ot').value) || 0, rate, note: document.getElementById('st-note').value.trim(), paid: false };
+  o.wage = stWage(o);
+  const a = stLoad(); a.push(o); stSave(a);
+  document.getElementById('st-month').value = date.slice(0,7);
+  document.getElementById('st-name').value = ''; document.getElementById('st-ic').value = ''; document.getElementById('st-note').value = ''; document.getElementById('st-ot').value = 0; document.getElementById('st-status').value = 'Present'; stPreview();
+  stRender();
+}
+function stFiltered(){
+  const m = document.getElementById('st-month').value, s = document.getElementById('st-fsite').value;
+  return stLoad().filter(r => (!m || r.date.slice(0,7) === m) && (s === 'all' || r.site === s)).sort((a,b) => a.date < b.date ? -1 : 1);
+}
+function stTogglePaid(id){ const a = stLoad(); const r = a.find(x => x.id === id); if (r){ r.paid = !r.paid; r.paidDate = r.paid ? new Date().toISOString().slice(0,10) : ''; stSave(a); stRender(); } }
+function stDel(id){ if (!confirm('删除这条记录？')) return; stSave(stLoad().filter(x => x.id !== id)); stRender(); }
+function stByWorker(rows){
+  const m = {};
+  rows.forEach(r => { const k = r.name.toLowerCase(); const w = m[k] || (m[k] = { name: r.name, ic: r.ic, days: 0, hours: 0, ot: 0, wage: 0, paid: 0, sites: new Set() });
+    w.days += r.status === 'Half Day' ? 0.5 : 1; w.hours += r.hours || 0; w.ot += r.ot || 0; w.wage += r.wage; if (r.paid) w.paid += r.wage; w.sites.add(r.site); if (r.ic) w.ic = r.ic; });
+  return Object.values(m).sort((a,b) => a.name.localeCompare(b.name));
+}
+function stRender(){
+  document.getElementById('st-names').innerHTML = Array.from(new Set(stLoad().map(r => r.name))).map(n => `<option value="${esc2(n)}">`).join('');
+  const rows = stFiltered();
+  document.getElementById('st-body').innerHTML = rows.map(r => `<tr><td>${r.date}</td><td>${esc2(r.name)}${r.ic ? '<div style="font-size:10px;color:#888">' + esc2(r.ic) + '</div>' : ''}</td><td style="font-size:11.5px">${esc2(siteLabel(r.site))}</td>
+    <td>${r.type === 'Daily' ? '按天' : '按小时'}${r.status === 'Half Day' ? ' 半天' : ''}</td><td class="st-r">${r.hours || '-'}</td><td class="st-r">${r.ot || '-'}</td><td class="st-r">${fmt(r.rate)}</td><td class="st-r"><b>${fmt(r.wage)}</b></td>
+    <td><input type="checkbox" ${r.paid ? 'checked' : ''} onchange="stTogglePaid('${r.id}')" style="width:auto">${r.paid && r.paidDate ? '<span style="font-size:10px;color:#777"> ' + r.paidDate + '</span>' : ''}</td>
+    <td><button class="btn btn-grey btn-sm" onclick="stDel('${r.id}')">🗑</button></td></tr>`).join('');
+  document.getElementById('st-empty').style.display = rows.length ? 'none' : 'block';
+  const w = stByWorker(rows), tot = w.reduce((s,x) => s + x.wage, 0), paid = w.reduce((s,x) => s + x.paid, 0);
+  document.getElementById('st-summary').innerHTML = rows.length ? `<div style="font-size:13px;background:#F5F5F5;border-radius:8px;padding:10px 12px">
+    共 <b>${w.length}</b> 人 · 短期工工资合计 <b>RM ${fmt(tot)}</b> · 已付 <span style="color:#2E7D46"><b>RM ${fmt(paid)}</b></span> · 未付 <span style="color:#C0392B"><b>RM ${fmt(tot - paid)}</b></span></div>` : '';
+}
+function stPrint(){
+  const rows = stFiltered(); if (!rows.length) return alert('这个月没有记录可打印');
+  const m = document.getElementById('st-month').value, s = document.getElementById('st-fsite').value, w = stByWorker(rows);
+  const tot = w.reduce((a,x) => a + x.wage, 0);
+  document.getElementById('preview-content').innerHTML = `
+    <div class="pr-doc-header"><img src="${LETTERHEAD_SRC}" alt="GAL">
+      <div class="pr-title-block"><h1>SHORT-TERM WORKERS PAYROLL 短期工工资单</h1>
+      <div class="pr-sub">${m ? monthLabel(m) : 'All'}${s !== 'all' ? ' · ' + esc2(siteLabel(s)) : ' · All Sites'}</div></div></div>
+    <table class="pr-table"><thead><tr><th>Name 姓名</th><th style="width:15%">IC/Phone</th><th style="width:7%">Days</th><th style="width:8%">Hours</th><th style="width:7%">OT</th><th style="width:12%">Wage (RM)</th><th style="width:18%">Signature 签收</th></tr></thead><tbody>
+    ${w.map(x => `<tr><td>${esc2(x.name)}<div style="font-size:9px;color:#777">${Array.from(x.sites).map(z => esc2(siteLabel(z))).join(' · ')}</div></td><td style="font-size:11px">${esc2(x.ic) || '—'}</td><td>${x.days}</td><td>${x.hours ? fmt(x.hours) : '—'}</td><td>${x.ot || '—'}</td><td>${fmt(x.wage)}</td><td style="height:34px"></td></tr>`).join('')}
+    </tbody></table>
+    <div style="text-align:right;margin-top:8px;font-size:15px;font-weight:800;color:#1F3A5F;border-top:2px solid #1F3A5F;padding-top:6px">Total 总计: RM ${fmt(tot)}</div>
+    <div style="font-size:10.5px;color:#777;margin-top:6px">短期工工资独立于公司员工月度工资单。 Short-term workers are paid separately from company payroll.</div>
+    <div style="display:flex;justify-content:space-between;margin-top:36px;gap:20px">
+      <div style="flex:1;text-align:center"><div style="border-bottom:1px solid #999;height:32px;margin-bottom:5px"></div><div style="font-size:10px;color:#777">Prepared By 制表</div></div>
+      <div style="flex:1;text-align:center"><div style="border-bottom:1px solid #999;height:32px;margin-bottom:5px"></div><div style="font-size:10px;color:#777">Approved By 批准</div></div></div>`;
+  document.getElementById('overlay').classList.add('active');
+}
+function stInit(){
+  document.getElementById('st-site').innerHTML = stSiteOptions(false);
+  document.getElementById('st-fsite').innerHTML = stSiteOptions(true);
+  document.getElementById('st-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('st-month').value = new Date().toISOString().slice(0,7);
+  stToggle(); stRender();
+}
 init();
+stInit();
 </script>
 
 </body>
